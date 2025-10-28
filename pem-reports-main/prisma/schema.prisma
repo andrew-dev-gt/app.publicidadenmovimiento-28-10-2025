@@ -1,0 +1,139 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Authentication
+model Role {
+  id        Int      @id @default(autoincrement())
+  name      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  // users     User[]
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  code      String   @unique
+  name      String
+  lastname  String
+  email     String   @unique
+  phone     String?
+  position  String?
+  linkedin  String?
+  password  String
+  status    Boolean  @default(true) // true = active, false = deactivated
+  role      String
+  // role      Role      @relation(fields: [roleId], references: [id])
+  // roleId    Int
+  routes    Route[] // Relation to Route one-to-many
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// Customers
+model Customer {
+  id             Int        @id @default(autoincrement())
+  code           String     @unique
+  name           String
+  logo_url       String?
+  representative String?
+  email          String     @unique
+  phone          String?
+  address        String?
+  city           String?
+  active         Boolean    @default(true)
+  contracts      Contract[] // Relation to Contract one-to-many
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+}
+
+model Contract {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique
+  name       String
+  startDate  DateTime
+  endDate    DateTime
+  customer   Customer @relation(fields: [customerId], references: [id])
+  customerId Int // Relation to Customer one-to-many
+  routes     Route[] // Relation to Route one-to-many
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Route {
+  id         Int      @id @default(autoincrement())
+  code       String   @unique
+  name       String // Name of the route (e.g. ruta-2)
+  contract   Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+  contractId Int // Relation to Contract one-to-many
+  reports    Report[] // Relation to Report one-to-many
+  user       User     @relation(fields: [userId], references: [id]) // seller
+  userId     Int // userId who is the Seller one-to-many
+  company    String? // company who manage the reports (for logo purposes)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// Reports
+model Report {
+  id          Int           @id @default(autoincrement())
+  code        String        @unique
+  name        String? // Name of the report (e.g. reporte-ruta-2)
+  // startDate   DateTime // TODO: determinar si es necesario
+  // endDate     DateTime // TODO: determinar si es necesario
+  route       Route         @relation(fields: [routeId], references: [id], onDelete: Cascade)
+  routeId     Int // Relation to Route one-to-many
+  dailyreport DailyReport[] // Relation to DailyReport one-to-many
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model DailyReport {
+  id                Int      @id @default(autoincrement())
+  code              String   @unique
+  location          String
+  stats_persons     Int
+  stats_motorcycles Int
+  stats_cars        Int
+  report            Report   @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  reportId          Int // Relation to Report one-to-many
+  images            Images[] // Relation to Images one-to-many
+  date              DateTime @default(now()) // Date when the daily report was created (for the report)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model Images {
+  id            Int         @id @default(autoincrement())
+  image_url     String
+  name          String
+  dailyreport   DailyReport @relation(fields: [dailyreportId], references: [id], onDelete: Cascade)
+  dailyreportId Int // Relation to DailyReport one-to-many
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+}
+
+model Vehicle {
+  id            Int      @id @default(autoincrement())
+  code          String   @unique
+  vehicle_place String
+  name          String?
+  model         String?
+  year          Int?
+  color         String?
+  active        Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
